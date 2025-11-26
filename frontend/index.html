@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Vulnerability Scanner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .scanner-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input[type="url"],
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="url"]:focus,
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .results {
+            display: none;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .summary-card h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .summary-card p {
+            opacity: 0.9;
+            font-size: 0.9em;
+        }
+
+        .severity-critical {
+            background: linear-gradient(135deg, #f93b1d 0%, #ea1e63 100%);
+        }
+
+        .severity-high {
+            background: linear-gradient(135deg, #fa7921 0%, #ffa500 100%);
+        }
+
+        .severity-medium {
+            background: linear-gradient(135deg, #ffd89b 0%, #19547b 100%);
+        }
+
+        .severity-low {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            color: #333;
+        }
+
+        .severity-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .vulnerabilities {
+            display: grid;
+            gap: 15px;
+        }
+
+        .vulnerability-item {
+            border-left: 5px solid;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            transition: transform 0.2s;
+        }
+
+        .vulnerability-item:hover {
+            transform: translateX(5px);
+        }
+
+        .vuln-critical {
+            border-left-color: #f93b1d;
+        }
+
+        .vuln-high {
+            border-left-color: #fa7921;
+        }
+
+        .vuln-medium {
+            border-left-color: #ffa500;
+        }
+
+        .vuln-low {
+            border-left-color: #4facfe;
+        }
+
+        .vuln-info {
+            border-left-color: #00f2fe;
+        }
+
+        .vuln-title {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+
+        .vuln-severity {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .badge-critical {
+            background: #f93b1d;
+            color: white;
+        }
+
+        .badge-high {
+            background: #fa7921;
+            color: white;
+        }
+
+        .badge-medium {
+            background: #ffa500;
+            color: white;
+        }
+
+        .badge-low {
+            background: #4facfe;
+            color: white;
+        }
+
+        .badge-info {
+            background: #00f2fe;
+            color: #333;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #f5c6cb;
+            display: none;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #c3e6cb;
+            display: none;
+        }
+
+        .target-info {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .input-group {
+                flex-direction: column;
+            }
+
+            .scanner-card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>🔒 Web Vulnerability Scanner</h1>
+            <p class="subtitle">Scan websites for common security vulnerabilities</p>
+        </header>
+
+        <div class="scanner-card">
+            <div class="input-group">
+                <input type="url" id="targetUrl" placeholder="https://example.com" value="https://example.com">
+                <button id="scanBtn" onclick="startScan()">Start Scan</button>
+            </div>
+
+            <div class="error" id="errorMsg"></div>
+            <div class="success" id="successMsg"></div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Scanning target for vulnerabilities...</p>
+            </div>
+
+            <div class="results" id="results">
+                <div class="target-info" id="targetInfo"></div>
+
+                <h2 style="margin-bottom: 20px;">Scan Summary</h2>
+                <div class="summary" id="summary"></div>
+
+                <h2 style="margin: 30px 0 20px;">Detected Vulnerabilities</h2>
+                <div class="vulnerabilities" id="vulnerabilities"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const scanBtn = document.getElementById('scanBtn');
+        const targetUrl = document.getElementById('targetUrl');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const errorMsg = document.getElementById('errorMsg');
+        const successMsg = document.getElementById('successMsg');
+
+        function showError(msg) {
+            errorMsg.textContent = msg;
+            errorMsg.style.display = 'block';
+            successMsg.style.display = 'none';
+        }
+
+        function showSuccess(msg) {
+            successMsg.textContent = msg;
+            successMsg.style.display = 'block';
+            errorMsg.style.display = 'none';
+        }
+
+        function hideMessages() {
+            errorMsg.style.display = 'none';
+            successMsg.style.display = 'none';
+        }
+
+        const BACKEND_URL = 'http://localhost:5000'; // Change this if backend is on different host
+
+        async function startScan() {
+            const url = targetUrl.value.trim();
+
+            if (!url) {
+                showError('Please enter a URL');
+                return;
+            }
+
+            hideMessages();
+            loading.style.display = 'block';
+            results.style.display = 'none';
+            scanBtn.disabled = true;
+
+            try {
+                const response = await fetch(`${BACKEND_URL}/api/scan`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    showError(data.error || 'Scan failed. Make sure the backend is running.');
+                    loading.style.display = 'none';
+                    scanBtn.disabled = false;
+                    return;
+                }
+
+                displayResults(data.report);
+                loading.style.display = 'none';
+                results.style.display = 'block';
+                scanBtn.disabled = false;
+                showSuccess('Scan completed successfully!');
+            } catch (error) {
+                showError(`Error: ${error.message}. Make sure the backend is running at ${BACKEND_URL}`);
+                loading.style.display = 'none';
+                scanBtn.disabled = false;
+            }
+        }
+
+        function displayResults(report) {
+            // Display target info
+            document.getElementById('targetInfo').innerHTML =
+                `<strong>Target:</strong> ${report.target}<br><strong>Domain:</strong> ${report.domain}`;
+
+            // Display summary
+            const summaryHtml = `
+                <div class="summary-card severity-critical">
+                    <h3>${report.severity_breakdown.Critical}</h3>
+                    <p>Critical</p>
+                </div>
+                <div class="summary-card severity-high">
+                    <h3>${report.severity_breakdown.High}</h3>
+                    <p>High</p>
+                </div>
+                <div class="summary-card severity-medium">
+                    <h3>${report.severity_breakdown.Medium}</h3>
+                    <p>Medium</p>
+                </div>
+                <div class="summary-card severity-low">
+                    <h3>${report.severity_breakdown.Low}</h3>
+                    <p>Low</p>
+                </div>
+                <div class="summary-card severity-info">
+                    <h3>${report.severity_breakdown.Info}</h3>
+                    <p>Info</p>
+                </div>
+            `;
+            document.getElementById('summary').innerHTML = summaryHtml;
+
+            // Display vulnerabilities
+            const vulnHtml = report.vulnerabilities.map(v => `
+                <div class="vulnerability-item vuln-${v.severity.toLowerCase()}">
+                    <div class="vuln-title">${v.title}</div>
+                    <p>${v.description}</p>
+                    <span class="vuln-severity badge-${v.severity.toLowerCase()}">${v.severity}</span>
+                </div>
+            `).join('');
+            document.getElementById('vulnerabilities').innerHTML = vulnHtml;
+        }
+
+        // Allow Enter key to trigger scan
+        targetUrl.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                startScan();
+            }
+        });
+    </script>
+</body>
+
+</html>
