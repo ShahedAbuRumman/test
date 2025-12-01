@@ -185,10 +185,16 @@
             background: #f8f9fa;
             border-radius: 8px;
             transition: transform 0.2s;
+            cursor: pointer;
         }
 
         .vulnerability-item:hover {
             transform: translateX(5px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .vulnerability-item.expanded {
+            background: white;
         }
 
         .vuln-critical {
@@ -215,6 +221,54 @@
             font-weight: bold;
             font-size: 1.1em;
             margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .expand-icon {
+            font-size: 0.8em;
+            color: #666;
+        }
+
+        .vuln-details {
+            display: none;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .vuln-details.show {
+            display: block;
+        }
+
+        .detail-section {
+            margin-bottom: 15px;
+        }
+
+        .detail-section h4 {
+            color: #667eea;
+            font-size: 0.95em;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .detail-section p {
+            color: #555;
+            line-height: 1.6;
+            margin: 0;
+            white-space: pre-line;
+        }
+
+        .evidence-box {
+            background: #f0f0f0;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            color: #333;
+            white-space: pre-wrap;
+            word-break: break-all;
         }
 
         .vuln-severity {
@@ -427,14 +481,60 @@
             document.getElementById('summary').innerHTML = summaryHtml;
 
             // Display vulnerabilities
-            const vulnHtml = report.vulnerabilities.map(v => `
-                <div class="vulnerability-item vuln-${v.severity.toLowerCase()}">
-                    <div class="vuln-title">${v.title}</div>
+            const vulnHtml = report.vulnerabilities.map((v, index) => `
+                <div class="vulnerability-item vuln-${v.severity.toLowerCase()}" onclick="toggleDetails(${index})">
+                    <div class="vuln-title">
+                        <span>${v.title}</span>
+                        <span class="expand-icon" id="icon-${index}">▼</span>
+                    </div>
                     <p>${v.description}</p>
                     <span class="vuln-severity badge-${v.severity.toLowerCase()}">${v.severity}</span>
+                    
+                    <div class="vuln-details" id="details-${index}">
+                        ${v.evidence ? `
+                            <div class="detail-section">
+                                <h4>📋 Evidence</h4>
+                                <div class="evidence-box">${v.evidence}</div>
+                            </div>
+                        ` : ''}
+                        
+                        ${v.vulnerability_description ? `
+                            <div class="detail-section">
+                                <h4>🔍 Vulnerability Description</h4>
+                                <p>${v.vulnerability_description}</p>
+                            </div>
+                        ` : ''}
+                        
+                        ${v.risk_description ? `
+                            <div class="detail-section">
+                                <h4>⚠️ Risk Description</h4>
+                                <p>${v.risk_description}</p>
+                            </div>
+                        ` : ''}
+                        
+                        ${v.recommendation ? `
+                            <div class="detail-section">
+                                <h4>✅ Recommendation</h4>
+                                <p>${v.recommendation}</p>
+                            </div>
+                        ` : ''}
+                    </div>
                 </div>
             `).join('');
             document.getElementById('vulnerabilities').innerHTML = vulnHtml;
+        }
+
+        function toggleDetails(index) {
+            const details = document.getElementById(`details-${index}`);
+            const icon = document.getElementById(`icon-${index}`);
+
+            if (details.classList.contains('show')) {
+                details.classList.remove('show');
+                icon.textContent = '▼';
+            } else {
+                details.classList.add('show');
+                icon.textContent = '▲';
+            }
         }
 
         // Allow Enter key to trigger scan
